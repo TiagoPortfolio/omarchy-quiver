@@ -406,6 +406,31 @@ Item {
     }
   }
 
+  // The overlay covers only the monitor it opened on; these catch a click on any other
+  // monitor so it still counts as clicking outside the card.
+  Variants {
+    model: root.opened ? Quickshell.screens : []
+
+    PanelWindow {
+      required property var modelData
+
+      screen: modelData
+      visible: root.opened && !!panel.targetScreen && modelData.name !== panel.targetScreen.name
+      anchors { top: true; left: true; bottom: true; right: true }
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      WlrLayershell.namespace: "tiagoportfolio-scratchpad-outside"
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: root.dismiss()
+      }
+    }
+  }
+
   OverlayWindow {
     id: panel
     shown: root.opened

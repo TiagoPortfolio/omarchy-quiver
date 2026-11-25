@@ -50,8 +50,8 @@ omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 | Ctrl+Enter | Save, copy and close |
 
 Clicking a note copies it and closes the scratchpad. The buttons at the bottom
-copy, edit, pin and delete the selected note. Clicking outside the card while
-you are editing saves the note first.
+copy, edit, pin and delete the selected note. Clicking outside the card closes
+the scratchpad, on any monitor, and saves the note first if you are editing.
 
 Each note has an optional title and a body. Only the body is copied, so the
 title is just a label for finding the note. A note without a title shows the
