@@ -14,6 +14,7 @@
   "editor.titlePlaceholder": "Title (optional)",
   "editor.placeholder": "Write the note. This is what gets copied.",
   "hint.list": "Enter copy · Shift+Enter paste · Ctrl+N new · Ctrl+E edit · Ctrl+P pin · Del delete",
+  "hint.keepOpen": "Enter copy · Esc close · Ctrl+N new",
   "hint.edit": "Tab and Shift+Tab move between title and note · Esc or Ctrl+S save · Ctrl+Enter save and copy",
   "notice.full": "The scratchpad is full: it holds at most %1 notes",
   "notice.broken": "Saving is paused until %1 is valid JSON again",
@@ -26,5 +27,7 @@
   "action.delete": "Delete",
   "action.cancel": "Cancel",
   "action.save": "Save",
-  "action.discard": "Discard"
+  "action.discard": "Discard",
+  "action.keepOpen": "Keep open after copying (Ctrl+K)",
+  "action.stopKeepingOpen": "Close after copying (Ctrl+K)"
 }

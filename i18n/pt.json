@@ -15,6 +15,7 @@
   "editor.titlePlaceholder": "Título (opcional)",
   "editor.placeholder": "Escreva a nota. É isto que é copiado.",
   "hint.list": "Enter copiar · Shift+Enter colar · Ctrl+N nova · Ctrl+E editar · Ctrl+P fixar · Del apagar",
+  "hint.keepOpen": "Enter copiar · Esc fechar · Ctrl+N nova",
   "hint.edit": "Tab e Shift+Tab alternam entre título e nota · Esc ou Ctrl+S guardar · Ctrl+Enter guardar e copiar",
   "notice.full": "O scratchpad está cheio: guarda no máximo %1 notas",
   "notice.broken": "A gravação está em pausa até %1 voltar a ser JSON válido",
@@ -27,5 +28,7 @@
   "action.delete": "Apagar",
   "action.cancel": "Cancelar",
   "action.save": "Guardar",
-  "action.discard": "Descartar"
+  "action.discard": "Descartar",
+  "action.keepOpen": "Manter aberto depois de copiar (Ctrl+K)",
+  "action.stopKeepingOpen": "Fechar depois de copiar (Ctrl+K)"
 }

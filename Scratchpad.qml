@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Notes.js" as Notes
+import "Layout.js" as Layout
 
 Item {
   id: root
@@ -31,9 +32,15 @@ Item {
   property bool storeReady: false
   property bool storeLoaded: false
   property bool storeBroken: false
+
+  // Keep open: the card floats, clicks outside it reach the windows below, and copying leaves it open.
+  property bool keepOpen: false
+  property var cursorPoint: null
+  property bool placed: false
   readonly property string dataHome: Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")
   readonly property string storeDir: dataHome + "/omarchy-scratchpad"
   readonly property string storePath: storeDir + "/notes.json"
+  readonly property string settingsPath: storeDir + "/settings.json"
   readonly property string pluginDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")).replace(/\/$/, "")
   readonly property string copyScript: pluginDir + "/bin/scratchpad-copy"
 
@@ -54,13 +61,28 @@ Item {
   property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
   property int footerHeight: Math.max(Style.space(30), Style.font.body + Style.spacing.controlPaddingY * 2)
   property int contentSpacing: Style.spacing.md
-  property int cardWidth: Math.min(Style.space(875), panel.width - Style.gapsOut * 2)
-  property int cardHeight: Math.min(Style.space(600), panel.height - Style.gapsOut * 2)
+  property int cardWidth: Math.min(Style.space(root.keepOpen ? 520 : 875), panel.width - Style.gapsOut * 2)
+  property int cardHeight: Math.min(Style.space(root.keepOpen ? 480 : 600), panel.height - Style.gapsOut * 2)
   property int rowHeight: Math.max(Style.space(50), Style.font.title + Style.font.caption + Style.spacing.rowPaddingX * 2)
+
+  // Opening puts the first row under the pointer, so one click copies the top note.
+  readonly property var cardOrigin: {
+    var monitor = panel.targetMonitor
+    var local = root.cursorPoint && monitor ? { x: root.cursorPoint.x - monitor.x, y: root.cursorPoint.y - monitor.y } : null
+    var anchor = {
+      x: card.contentLeftInset + Style.space(120),
+      y: card.contentTopInset + root.headerHeight + root.contentSpacing + root.rowHeight / 2
+    }
+    return Layout.cardOrigin(local, anchor, { width: root.cardWidth, height: root.cardHeight }, { width: panel.width, height: panel.height }, Math.max(Style.gapsOut, Style.space(16)))
+  }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   function open(payloadJson) {
+    root.cursorPoint = null
+    root.placed = false
+    cursorProbe.running = true
+    placeFallback.restart()
     root.opened = true
     root.mode = "list"
     root.filterText = ""
@@ -174,6 +196,11 @@ Item {
     root.selectedIndex = index
   }
 
+  function toggleKeepOpen() {
+    root.keepOpen = !root.keepOpen
+    if (root.storeReady) settingsFile.setText(Layout.serializeSettings({ keepOpen: root.keepOpen }))
+  }
+
   function selectedId() {
     return root.cursorActive && root.activeRow ? root.activeRow.noteId : ""
   }
@@ -186,10 +213,12 @@ Item {
     Quickshell.execDetached(argv)
   }
 
-  // mode: "close" copies and closes, "stay" copies and keeps the scratchpad open, "paste" also pastes.
+  // mode: "close" copies and closes unless keep open is on, "stay" copies and keeps the scratchpad
+  // open, "paste" also pastes.
+  // A paste always closes: the keys must reach the window below, not the scratchpad.
   function copyNote(id, mode) {
     if (!id) return
-    if (mode === "stay") {
+    if (mode === "stay" || (mode === "close" && root.keepOpen)) {
       root.runCopy(id, false)
       root.copiedId = id
       copiedTimer.restart()
@@ -249,9 +278,13 @@ Item {
     if (thenCopy) {
       // The copy script reads the store, so wait for the write that holds the new text.
       if (result.wrote) root.pendingCopyId = id
-      root.dismiss()
-      if (!result.wrote) root.runCopy(id, false)
-      return
+      else root.runCopy(id, false)
+      if (!root.keepOpen) {
+        root.dismiss()
+        return
+      }
+      root.copiedId = id
+      copiedTimer.restart()
     }
 
     root.filterText = ""
@@ -313,6 +346,8 @@ Item {
       root.startEdit(root.selectedId())
     } else if (ctrl && event.key === Qt.Key_P) {
       root.togglePin(root.selectedId())
+    } else if (ctrl && event.key === Qt.Key_K) {
+      root.toggleKeepOpen()
     } else if (ctrl && event.key === Qt.Key_C) {
       root.copyNote(root.selectedId(), "stay")
     } else if (event.key === Qt.Key_Delete) {
@@ -371,6 +406,25 @@ Item {
   }
 
   Process {
+    id: cursorProbe
+    command: ["hyprctl", "cursorpos", "-j"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root.cursorPoint = Layout.parseCursor(text)
+        root.placed = true
+      }
+    }
+  }
+
+  // Without hyprctl the card still appears, centred.
+  Timer {
+    id: placeFallback
+    interval: 250
+    onTriggered: root.placed = true
+  }
+
+  Process {
     id: prepareStore
     command: ["mkdir", "-p", root.storeDir]
     onExited: root.storeReady = true
@@ -406,10 +460,18 @@ Item {
     }
   }
 
-  // The overlay covers only the monitor it opened on; these catch a click on any other
-  // monitor so it still counts as clicking outside the card.
+  FileView {
+    id: settingsFile
+    path: root.storeReady ? root.settingsPath : ""
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.keepOpen = Layout.parseSettings(text()).keepOpen
+  }
+
+  // The overlay covers only the monitor it opened on; these dim the other monitors and
+  // catch a click there so it still counts as clicking outside the card.
   Variants {
-    model: root.opened ? Quickshell.screens : []
+    model: root.opened && !root.keepOpen ? Quickshell.screens : []
 
     PanelWindow {
       required property var modelData
@@ -417,7 +479,7 @@ Item {
       screen: modelData
       visible: root.opened && !!panel.targetScreen && modelData.name !== panel.targetScreen.name
       anchors { top: true; left: true; bottom: true; right: true }
-      color: "transparent"
+      color: root.scrim
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -434,15 +496,23 @@ Item {
   OverlayWindow {
     id: panel
     shown: root.opened
+    // Exclusive focus would make Hyprland drop pointer input on every other surface,
+    // including the catchers on the other monitors.
+    shownKeyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "tiagoportfolio-scratchpad"
+    mask: root.keepOpen ? cardRegion : null
+
+    property Region cardRegion: Region { item: card }
 
     Rectangle {
       anchors.fill: parent
+      visible: !root.keepOpen
       color: root.scrim
     }
 
     MouseArea {
       anchors.fill: parent
+      enabled: !root.keepOpen
       onClicked: root.dismiss()
     }
 
@@ -451,7 +521,9 @@ Item {
       width: root.cardWidth
       height: root.cardHeight
       radius: root.cornerRadius
-      anchors.centerIn: parent
+      x: root.cardOrigin.x
+      y: root.cardOrigin.y
+      opacity: root.placed ? 1 : 0
       color: root.background
       borderSpec: root.borderSpec
       padding: root.contentMargin
@@ -509,7 +581,7 @@ Item {
           Text {
             textFormat: Text.PlainText
             anchors.left: parent.left
-            anchors.right: headerCount.left
+            anchors.right: headerCount.visible ? headerCount.left : keepOpenButton.left
             anchors.rightMargin: root.contentSpacing
             anchors.verticalCenter: parent.verticalCenter
             text: {
@@ -526,7 +598,8 @@ Item {
           Text {
             id: headerCount
             textFormat: Text.PlainText
-            anchors.right: parent.right
+            anchors.right: keepOpenButton.left
+            anchors.rightMargin: root.contentSpacing
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.editing && root.notes.length > 0
             text: strings.tn("header.count", root.notes.length).arg(Commons.I18n.formatNumber(root.notes.length))
@@ -534,6 +607,17 @@ Item {
             opacity: 0.58
             font.family: root.fontFamily
             font.pixelSize: Style.font.body
+          }
+
+          Button {
+            id: keepOpenButton
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: root.keepOpen ? "󰈈" : "󰛐"
+            tooltipText: root.keepOpen ? strings.t("action.stopKeepingOpen") : strings.t("action.keepOpen")
+            foreground: root.keepOpen ? root.selectedText : root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.toggleKeepOpen()
           }
         }
 
@@ -544,14 +628,18 @@ Item {
 
           Item {
             id: listPane
-            width: Math.round(parent.width * 0.42)
+            width: {
+              if (!root.keepOpen) return Math.round(parent.width * 0.42)
+              return root.editing ? 0 : parent.width
+            }
+            visible: width > 0
             height: parent.height
             clip: true
 
             ListView {
               id: resultList
               anchors.fill: parent
-              anchors.rightMargin: root.contentMargin
+              anchors.rightMargin: root.keepOpen ? 0 : root.contentMargin
               model: displayModel
               clip: true
               spacing: Style.space(4)
@@ -687,12 +775,16 @@ Item {
 
           Item {
             id: detailPane
+            readonly property int inset: root.keepOpen ? 0 : root.contentMargin
+
             anchors.left: listPane.right
             width: parent.width - listPane.width
+            visible: width > 0
             height: parent.height
             clip: true
 
             Rectangle {
+              visible: !root.keepOpen
               anchors.left: parent.left
               anchors.top: parent.top
               anchors.bottom: parent.bottom
@@ -703,7 +795,7 @@ Item {
             Flickable {
               id: previewFlick
               anchors.fill: parent
-              anchors.leftMargin: root.contentMargin
+              anchors.leftMargin: detailPane.inset
               visible: !root.editing && !!root.activeRow
               contentHeight: previewColumn.implicitHeight
               clip: true
@@ -742,7 +834,7 @@ Item {
               anchors.left: parent.left
               anchors.right: parent.right
               anchors.top: parent.top
-              anchors.leftMargin: root.contentMargin
+              anchors.leftMargin: detailPane.inset
               visible: root.editing
               placeholderText: strings.t("editor.titlePlaceholder")
               foreground: root.foreground
@@ -768,7 +860,7 @@ Item {
               anchors.right: parent.right
               anchors.top: titleField.bottom
               anchors.bottom: parent.bottom
-              anchors.leftMargin: root.contentMargin
+              anchors.leftMargin: detailPane.inset
               anchors.topMargin: root.contentSpacing
               visible: root.editing
 
@@ -815,7 +907,8 @@ Item {
             text: {
               if (root.notice) return root.notice
               if (root.storeBroken) return strings.t("notice.broken").arg(root.storePath)
-              return root.editing ? strings.t("hint.edit") : strings.t("hint.list")
+              if (root.editing) return strings.t("hint.edit")
+              return root.keepOpen ? strings.t("hint.keepOpen") : strings.t("hint.list")
             }
             color: root.notice || root.storeBroken ? root.selectedText : root.foreground
             opacity: root.notice || root.storeBroken ? 1 : 0.58

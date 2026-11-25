@@ -40,6 +40,7 @@ omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 | Ctrl+N | New note |
 | Ctrl+E | Edit the note |
 | Ctrl+P | Pin or unpin the note. Pinned notes stay at the top. |
+| Ctrl+K | Turn keep open on or off |
 | Delete | Delete the note, after you confirm |
 | Esc | Clear the search, then close |
 
@@ -47,11 +48,22 @@ omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 |---|---|
 | Tab, Shift+Tab | Move between the title and the note |
 | Esc or Ctrl+S | Save and go back to the list |
-| Ctrl+Enter | Save, copy and close |
+| Ctrl+Enter | Save and copy, and close unless keep open is on |
 
-Clicking a note copies it and closes the scratchpad. The buttons at the bottom
-copy, edit, pin and delete the selected note. Clicking outside the card closes
-the scratchpad, on any monitor, and saves the note first if you are editing.
+The scratchpad opens with its first note under the mouse pointer, so one click
+copies your top note. Clicking a note copies it and closes the scratchpad. The
+buttons at the bottom copy, edit, pin and delete the selected note. Clicking
+outside the card closes the scratchpad, on any monitor, and saves the note first
+if you are editing.
+
+### Keep open
+
+The eye button at the top right, or Ctrl+K, keeps the scratchpad open after
+you copy, like a small floating card. The screen is not dimmed and clicks
+outside the card reach the windows below, so you can copy a note, click into
+your app, paste, and come back for the next one. Close it with Esc, the
+shortcut, or by turning keep open off. Shift+Enter still closes it, because the
+paste has to reach the window below. The choice is remembered.
 
 Each note has an optional title and a body. Only the body is copied, so the
 title is just a label for finding the note. A note without a title shows the
@@ -61,7 +73,8 @@ use Delete for that.
 ## Where your notes live
 
 Notes are saved in `$XDG_DATA_HOME/omarchy-scratchpad/notes.json`, which is
-`~/.local/share/omarchy-scratchpad/notes.json` on most systems. The scratchpad
+`~/.local/share/omarchy-scratchpad/notes.json` on most systems. The keep open
+choice is saved next to it in `settings.json`. The scratchpad
 picks up changes to that file while it runs, so you can sync it between machines
 with a tool such as Syncthing.
 
@@ -88,7 +101,8 @@ It holds up to 500 notes of up to 64 KB each.
 
 The plugin makes no network requests. Copying uses `wl-copy`, and pasting
 sends Shift+Insert with `wtype`. Both come with Omarchy, as does `jq`, which
-reads the note being copied. Note text is never passed on a command line.
+reads the note being copied. It asks `hyprctl` where the pointer is when it
+opens. Note text is never passed on a command line.
 
 ## Develop
 
