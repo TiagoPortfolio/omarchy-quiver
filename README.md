@@ -51,7 +51,8 @@ omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 | Ctrl+Enter | Save and copy, and close unless keep open is on |
 
 The scratchpad opens with its first note under the mouse pointer, so one click
-copies your top note. Clicking a note copies it and closes the scratchpad. The
+copies your top note. Clicking a note copies it and closes the scratchpad, and the Omarchy OSD
+confirms the copy. The
 buttons at the bottom copy, edit, pin and delete the selected note. Clicking
 outside the card closes the scratchpad, on any monitor, and saves the note first
 if you are editing.

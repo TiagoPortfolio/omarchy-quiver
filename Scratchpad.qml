@@ -27,6 +27,7 @@ Item {
   property string copiedId: ""
   property bool deleteConfirmOpen: false
   property string pendingCopyId: ""
+  property string pendingCopyOsd: ""
   property string notice: ""
 
   property bool storeReady: false
@@ -61,8 +62,8 @@ Item {
   property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
   property int footerHeight: Math.max(Style.space(30), Style.font.body + Style.spacing.controlPaddingY * 2)
   property int contentSpacing: Style.spacing.md
-  property int cardWidth: Math.min(Style.space(root.keepOpen ? 520 : 875), panel.width - Style.gapsOut * 2)
-  property int cardHeight: Math.min(Style.space(root.keepOpen ? 480 : 600), panel.height - Style.gapsOut * 2)
+  property int cardWidth: Math.min(Style.space(root.keepOpen ? 440 : 720), panel.width - Style.gapsOut * 2)
+  property int cardHeight: Math.min(Style.space(root.keepOpen ? 400 : 480), panel.height - Style.gapsOut * 2)
   property int rowHeight: Math.max(Style.space(50), Style.font.title + Style.font.caption + Style.spacing.rowPaddingX * 2)
 
   // Opening puts the first row under the pointer, so one click copies the top note.
@@ -205,10 +206,11 @@ Item {
     return root.cursorActive && root.activeRow ? root.activeRow.noteId : ""
   }
 
-  function runCopy(id, paste) {
+  function runCopy(id, paste, osdMessage) {
     if (!id) return
     var argv = [root.copyScript]
     if (paste) argv.push("--paste")
+    if (osdMessage) argv.push("--osd", osdMessage)
     argv.push(root.storePath, id)
     Quickshell.execDetached(argv)
   }
@@ -216,16 +218,23 @@ Item {
   // mode: "close" copies and closes unless keep open is on, "stay" copies and keeps the scratchpad
   // open, "paste" also pastes.
   // A paste always closes: the keys must reach the window below, not the scratchpad.
+  // The card is gone once a copy closes it, so the Omarchy OSD confirms the copy instead.
+  function copiedMessage(id) {
+    var note = Notes.findNote(root.notes, id)
+    return note && note.title ? strings.t("osd.copiedTitle").arg(note.title) : strings.t("osd.copied")
+  }
+
   function copyNote(id, mode) {
     if (!id) return
     if (mode === "stay" || (mode === "close" && root.keepOpen)) {
-      root.runCopy(id, false)
+      root.runCopy(id, false, "")
       root.copiedId = id
       copiedTimer.restart()
       return
     }
     root.dismiss()
-    root.runCopy(id, mode === "paste")
+    if (mode === "paste") root.runCopy(id, true, "")
+    else root.runCopy(id, false, root.copiedMessage(id))
   }
 
   function startNew() {
@@ -276,9 +285,14 @@ Item {
     }
 
     if (thenCopy) {
+      var osdMessage = root.keepOpen ? "" : root.copiedMessage(id)
       // The copy script reads the store, so wait for the write that holds the new text.
-      if (result.wrote) root.pendingCopyId = id
-      else root.runCopy(id, false)
+      if (result.wrote) {
+        root.pendingCopyId = id
+        root.pendingCopyOsd = osdMessage
+      } else {
+        root.runCopy(id, false, osdMessage)
+      }
       if (!root.keepOpen) {
         root.dismiss()
         return
@@ -451,8 +465,9 @@ Item {
     onFileChanged: reload()
     onSaved: {
       if (!root.pendingCopyId) return
-      root.runCopy(root.pendingCopyId, false)
+      root.runCopy(root.pendingCopyId, false, root.pendingCopyOsd)
       root.pendingCopyId = ""
+      root.pendingCopyOsd = ""
     }
     onSaveFailed: function(error) {
       console.warn("scratchpad: could not save " + root.storePath + ": " + error)

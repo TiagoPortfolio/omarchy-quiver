@@ -1,16 +1,21 @@
 #!/bin/bash
 
 # Copies one note to the clipboard, or with --paste also pastes it into the
-# focused window. The note is read from the store by id, so its text never
-# appears on a command line.
+# focused window. With --osd it then shows that message in the Omarchy OSD.
+# The note is read from the store by id, so its text never appears on a
+# command line.
 
 set -euo pipefail
 
 paste=false
-if [[ ${1:-} == "--paste" ]]; then
-  paste=true
-  shift
-fi
+osd=""
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --paste) paste=true; shift ;;
+    --osd) osd=${2:-}; shift 2 || exit 1 ;;
+    *) exit 1 ;;
+  esac
+done
 
 store="${1:-}"
 id="${2:-}"
@@ -26,6 +31,11 @@ text=${text%x}
 [[ -n $text ]] || exit 1
 
 printf '%s' "$text" | wl-copy --type text/plain
+
+if [[ -n $osd ]]; then
+  payload=$(jq -nc --arg message "$osd" '{icon: "󰆏", message: $message, duration: "1200"}')
+  omarchy-shell osd show "$payload" >/dev/null 2>&1 || true
+fi
 
 if [[ $paste == "true" ]]; then
   # Let the overlay release keyboard focus so the paste lands in the window below.
