@@ -28,6 +28,24 @@ You can also open it from a terminal or script:
 omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 ```
 
+## Requirements
+
+Omarchy with its shell, on Hyprland. The plugin uses `wl-copy`, `wtype`, `jq`
+and `hyprctl`, which all come with Omarchy. It installs nothing else.
+
+## Remove
+
+```sh
+omarchy plugin remove tiagoportfolio.scratchpad
+```
+
+Then delete the `SUPER + ALT + P` line from `~/.config/hypr/bindings.lua`.
+Removing the plugin keeps your notes. To delete them too:
+
+```sh
+rm -r ~/.local/share/omarchy-scratchpad
+```
+
 ## Use it
 
 | Key | In the list |
