@@ -10,14 +10,14 @@ function sequence(...values) {
 }
 
 function note(id, text, extra) {
-  return Object.assign({ id, text, pinned: false, created: 1, updated: 1 }, extra)
+  return Object.assign({ id, title: "", text, pinned: false, created: 1, updated: 1 }, extra)
 }
 
 test("parseStore reads the versioned store", () => {
   const raw = JSON.stringify({ version: 1, notes: [note("a1", "Hello", { pinned: true, created: 5, updated: 9 })] })
   assert.deepEqual(Notes.parseStore(raw, NOW, Math.random), {
     ok: true,
-    notes: [{ id: "a1", text: "Hello", pinned: true, created: 5, updated: 9 }]
+    notes: [{ id: "a1", title: "", text: "Hello", pinned: true, created: 5, updated: 9 }]
   })
 })
 
@@ -47,7 +47,7 @@ test("parseStore drops empty notes, repairs bad or repeated ids and bad timestam
   assert.deepEqual(parsed.notes.map((n) => n.text), ["one", "two", "three", "four"])
   assert.equal(new Set(ids).size, 4)
   ids.forEach((id) => assert.match(id, /^[a-z0-9]{1,40}$/))
-  assert.deepEqual(parsed.notes[3], { id: "ok", text: "four", pinned: false, created: 0, updated: 0 })
+  assert.deepEqual(parsed.notes[3], { id: "ok", title: "", text: "four", pinned: false, created: 0, updated: 0 })
 })
 
 test("parseStore caps the number and size of notes", () => {
@@ -84,30 +84,30 @@ test("filterNotes needs every word, in any order and case", () => {
 })
 
 test("saveNote creates a note with a fresh id", () => {
-  const result = Notes.saveNote([], "", "Daily standup prompt", NOW, sequence(0.5))
+  const result = Notes.saveNote([], "", "  Standup\n", "Daily standup prompt", NOW, sequence(0.5))
   assert.equal(result.changed, true)
-  assert.deepEqual(result.notes, [{ id: result.id, text: "Daily standup prompt", pinned: false, created: NOW, updated: NOW }])
+  assert.deepEqual(result.notes, [{ id: result.id, title: "Standup", text: "Daily standup prompt", pinned: false, created: NOW, updated: NOW }])
 })
 
 test("saveNote updates text but keeps pinned and created", () => {
   const notes = [note("a", "before", { pinned: true, created: 3, updated: 3 })]
-  const result = Notes.saveNote(notes, "a", "after", NOW, Math.random)
-  assert.deepEqual(result.notes, [{ id: "a", text: "after", pinned: true, created: 3, updated: NOW }])
+  const result = Notes.saveNote(notes, "a", "", "after", NOW, Math.random)
+  assert.deepEqual(result.notes, [{ id: "a", title: "", text: "after", pinned: true, created: 3, updated: NOW }])
   assert.equal(notes[0].text, "before", "input is not mutated")
 })
 
 test("saveNote ignores unchanged and empty text instead of deleting", () => {
   const notes = [note("a", "same")]
-  assert.equal(Notes.saveNote(notes, "a", "same", NOW, Math.random).changed, false)
-  const emptied = Notes.saveNote(notes, "a", "   \n ", NOW, Math.random)
+  assert.equal(Notes.saveNote(notes, "a", "", "same", NOW, Math.random).changed, false)
+  const emptied = Notes.saveNote(notes, "a", "kept title", "   \n ", NOW, Math.random)
   assert.equal(emptied.changed, false)
   assert.equal(emptied.notes, notes)
-  assert.deepEqual(Notes.saveNote([], "", "", NOW, Math.random), { notes: [], id: "", changed: false })
+  assert.deepEqual(Notes.saveNote([], "", "Title only", "", NOW, Math.random), { notes: [], id: "", changed: false })
 })
 
 test("saveNote refuses a new note once the scratchpad is full", () => {
   const full = Array.from({ length: Notes.MAX_NOTES }, (_, i) => note("n" + i, "x"))
-  const result = Notes.saveNote(full, "", "one more", NOW, Math.random)
+  const result = Notes.saveNote(full, "", "", "one more", NOW, Math.random)
   assert.equal(result.full, true)
   assert.equal(result.changed, false)
   assert.equal(result.notes.length, Notes.MAX_NOTES)
@@ -115,7 +115,7 @@ test("saveNote refuses a new note once the scratchpad is full", () => {
 
 test("saveNote never reuses an existing id", () => {
   const taken = Notes.makeId(NOW, 0.25)
-  const result = Notes.saveNote([note(taken, "x")], "", "y", NOW, sequence(0.25, 0.75))
+  const result = Notes.saveNote([note(taken, "x")], "", "", "y", NOW, sequence(0.25, 0.75))
   assert.notEqual(result.id, taken)
 })
 
@@ -126,4 +126,36 @@ test("removeNote and togglePinned only touch the given note", () => {
   assert.deepEqual(pinned.map((n) => n.pinned), [false, true])
   assert.equal(pinned[1].updated, 1, "pinning is not an edit")
   assert.equal(notes[1].pinned, false, "input is not mutated")
+})
+
+test("parseStore keeps a title on one line and within its limit", () => {
+  const raw = JSON.stringify([{ id: "a", title: "  Code\n  review  ", text: "body" }, { id: "b", title: 7, text: "body" }, { id: "c", title: "t".repeat(300), text: "body" }])
+  const notes = Notes.parseStore(raw, NOW, Math.random).notes
+  assert.deepEqual(notes.map((n) => n.title.length > 20 ? n.title.length : n.title), ["Code review", "", 120])
+})
+
+test("a note with its own title shows it and previews the whole body", () => {
+  const titled = note("a", "First line\nsecond   line", { title: "Handoff" })
+  assert.equal(Notes.displayTitle(titled), "Handoff")
+  assert.equal(Notes.displayPreview(titled), "First line second line")
+  const untitled = note("b", "First line\nsecond line")
+  assert.equal(Notes.displayTitle(untitled), "First line")
+  assert.equal(Notes.displayPreview(untitled), "second line")
+})
+
+test("saveNote treats a title-only edit as a change and keeps the body", () => {
+  const notes = [note("a", "body", { title: "Old" })]
+  const renamed = Notes.saveNote(notes, "a", "New", "body", NOW, Math.random)
+  assert.equal(renamed.changed, true)
+  assert.deepEqual(renamed.notes[0], { id: "a", title: "New", text: "body", pinned: false, created: 1, updated: NOW })
+  assert.equal(Notes.saveNote(notes, "a", "Old", "body", NOW, Math.random).changed, false)
+})
+
+test("search matches the title as well as the body", () => {
+  const notes = [note("a", "Give me a prompt", { title: "Handoff" }), note("b", "Review this MR")]
+  assert.deepEqual(Notes.filterNotes(notes, "handoff prompt").map((n) => n.id), ["a"])
+})
+
+test("pinning keeps the title", () => {
+  assert.equal(Notes.togglePinned([note("a", "x", { title: "T" })], "a")[0].title, "T")
 })

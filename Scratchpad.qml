@@ -113,8 +113,9 @@ Item {
       if (rows[i].id === keepId) keepIndex = i
       displayModel.append({
         noteId: rows[i].id,
-        title: Notes.titleOf(rows[i].text),
-        preview: Notes.previewOf(rows[i].text),
+        title: Notes.displayTitle(rows[i]),
+        preview: Notes.displayPreview(rows[i]),
+        ownTitle: rows[i].title,
         fullText: rows[i].text,
         pinned: rows[i].pinned
       })
@@ -202,9 +203,10 @@ Item {
     if (root.storeBroken) return
     root.editingId = ""
     root.notice = ""
+    titleField.text = ""
     editor.text = ""
     root.mode = "edit"
-    Qt.callLater(function() { editor.forceActiveFocus() })
+    Qt.callLater(function() { titleField.forceActiveFocus() })
   }
 
   function startEdit(id) {
@@ -212,6 +214,7 @@ Item {
     if (!note || root.storeBroken) return
     root.editingId = id
     root.notice = ""
+    titleField.text = note.title
     editor.text = note.text
     root.mode = "edit"
     Qt.callLater(function() {
@@ -222,7 +225,7 @@ Item {
 
   // Returns { id, wrote }: id is "" when nothing was kept, wrote is true when a save was started.
   function commitEdit() {
-    var result = Notes.saveNote(root.notes, root.editingId, editor.text, Date.now(), Math.random)
+    var result = Notes.saveNote(root.notes, root.editingId, titleField.text, editor.text, Date.now(), Math.random)
     var wrote = false
     if (result.full) root.notice = strings.t("notice.full").arg(Commons.I18n.formatNumber(Notes.MAX_NOTES))
     if (result.changed) {
@@ -677,26 +680,71 @@ Item {
               anchors.fill: parent
               anchors.leftMargin: root.contentMargin
               visible: !root.editing && !!root.activeRow
-              contentHeight: previewText.implicitHeight
+              contentHeight: previewColumn.implicitHeight
               clip: true
               boundsBehavior: Flickable.StopAtBounds
 
-              Text {
-                id: previewText
-                textFormat: Text.PlainText
+              Column {
+                id: previewColumn
                 width: previewFlick.width
-                text: root.activeRow ? root.activeRow.fullText : ""
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.title
-                wrapMode: Text.Wrap
+                spacing: root.contentSpacing
+
+                Text {
+                  textFormat: Text.PlainText
+                  width: parent.width
+                  visible: !!root.activeRow && root.activeRow.ownTitle !== ""
+                  text: root.activeRow ? root.activeRow.ownTitle : ""
+                  color: root.selectedText
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.heading
+                  wrapMode: Text.Wrap
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  width: parent.width
+                  text: root.activeRow ? root.activeRow.fullText : ""
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.title
+                  wrapMode: Text.Wrap
+                }
+              }
+            }
+
+            TextField {
+              id: titleField
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.top: parent.top
+              anchors.leftMargin: root.contentMargin
+              visible: root.editing
+              placeholderText: strings.t("editor.titlePlaceholder")
+              foreground: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.heading
+              maximumLength: 120
+
+              Keys.priority: Keys.BeforeItem
+              Keys.onPressed: function(event) {
+                if (!root.editing) return
+                if (root.handleEditKey(event)) {
+                  event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+                  editor.forceActiveFocus()
+                  event.accepted = true
+                }
               }
             }
 
             ScrollView {
               id: editorScroll
-              anchors.fill: parent
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.top: titleField.bottom
+              anchors.bottom: parent.bottom
               anchors.leftMargin: root.contentMargin
+              anchors.topMargin: root.contentSpacing
               visible: root.editing
 
               TextArea {
@@ -716,7 +764,13 @@ Item {
 
                 Keys.priority: Keys.BeforeItem
                 Keys.onPressed: function(event) {
-                  if (root.editing && root.handleEditKey(event)) event.accepted = true
+                  if (!root.editing) return
+                  if (root.handleEditKey(event)) {
+                    event.accepted = true
+                  } else if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) || (event.key === Qt.Key_Up && editor.cursorPosition === 0)) {
+                    titleField.forceActiveFocus()
+                    event.accepted = true
+                  }
                 }
               }
             }

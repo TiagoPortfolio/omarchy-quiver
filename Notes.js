@@ -16,6 +16,11 @@ function normalizedText(value) {
   return value.replace(/\r\n?/g, "\n").slice(0, MAX_TEXT_LENGTH)
 }
 
+function normalizedTitle(value) {
+  if (typeof value !== "string") return ""
+  return value.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE_LENGTH)
+}
+
 function timestamp(value) {
   return typeof value === "number" && isFinite(value) && value >= 0 ? Math.floor(value) : 0
 }
@@ -52,6 +57,7 @@ function parseStore(raw, now, random) {
     var created = timestamp(isPlainObject(entry) ? entry.created : 0)
     notes.push({
       id: id,
+      title: normalizedTitle(isPlainObject(entry) ? entry.title : ""),
       text: text,
       pinned: isPlainObject(entry) && entry.pinned === true,
       created: created,
@@ -84,6 +90,16 @@ function previewOf(text) {
   return clip(body.replace(/\s+/g, " ").trim(), MAX_PREVIEW_LENGTH)
 }
 
+// A note without its own title borrows its first line, so its preview skips that line.
+function displayTitle(note) {
+  return note.title || titleOf(note.text)
+}
+
+function displayPreview(note) {
+  if (!note.title) return previewOf(note.text)
+  return clip(normalizedText(note.text).replace(/\s+/g, " ").trim(), MAX_PREVIEW_LENGTH)
+}
+
 function sortNotes(notes) {
   return notes.slice().sort(function(a, b) {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
@@ -97,7 +113,7 @@ function filterNotes(notes, query) {
   var sorted = sortNotes(notes)
   if (tokens.length === 0) return sorted
   return sorted.filter(function(note) {
-    var haystack = note.text.toLowerCase()
+    var haystack = (note.title + "\n" + note.text).toLowerCase()
     for (var i = 0; i < tokens.length; i++) {
       if (haystack.indexOf(tokens[i]) < 0) return false
     }
@@ -117,19 +133,22 @@ function findNote(notes, id) {
   return index < 0 ? null : notes[index]
 }
 
-// An empty edit never deletes: deleting is its own confirmed action, so a stray
-// select-all + backspace cannot lose a note.
-function saveNote(notes, id, rawText, now, random) {
+// An empty body never deletes: deleting is its own confirmed action, so a stray
+// select-all + backspace cannot lose a note. The body is what gets copied, so a
+// title alone is not a note.
+function saveNote(notes, id, rawTitle, rawText, now, random) {
+  var title = normalizedTitle(rawTitle)
   var text = normalizedText(rawText)
   var index = indexOfId(notes, id)
 
   if (text.trim() === "") return { notes: notes, id: index < 0 ? "" : id, changed: false }
 
   if (index >= 0) {
-    if (notes[index].text === text) return { notes: notes, id: id, changed: false }
+    if (notes[index].text === text && notes[index].title === title) return { notes: notes, id: id, changed: false }
     var updated = notes.slice()
     updated[index] = {
       id: id,
+      title: title,
       text: text,
       pinned: notes[index].pinned,
       created: notes[index].created,
@@ -144,7 +163,7 @@ function saveNote(notes, id, rawText, now, random) {
   while (indexOfId(notes, newId) >= 0) newId = makeId(now, random())
   var created = Math.floor(now)
   return {
-    notes: notes.concat([{ id: newId, text: text, pinned: false, created: created, updated: created }]),
+    notes: notes.concat([{ id: newId, title: title, text: text, pinned: false, created: created, updated: created }]),
     id: newId,
     changed: true
   }
@@ -157,7 +176,7 @@ function removeNote(notes, id) {
 function togglePinned(notes, id) {
   return notes.map(function(note) {
     if (note.id !== id) return note
-    return { id: note.id, text: note.text, pinned: !note.pinned, created: note.created, updated: note.updated }
+    return { id: note.id, title: note.title, text: note.text, pinned: !note.pinned, created: note.created, updated: note.updated }
   })
 }
 
@@ -170,6 +189,8 @@ if (typeof module !== "undefined") {
     serialize: serialize,
     titleOf: titleOf,
     previewOf: previewOf,
+    displayTitle: displayTitle,
+    displayPreview: displayPreview,
     sortNotes: sortNotes,
     filterNotes: filterNotes,
     findNote: findNote,

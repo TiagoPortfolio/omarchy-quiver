@@ -45,6 +45,7 @@ omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
 
 | Key | In the editor |
 |---|---|
+| Tab, Shift+Tab | Move between the title and the note |
 | Esc or Ctrl+S | Save and go back to the list |
 | Ctrl+Enter | Save, copy and close |
 
@@ -52,7 +53,9 @@ Clicking a note copies it and closes the scratchpad. The buttons at the bottom
 copy, edit, pin and delete the selected note. Clicking outside the card while
 you are editing saves the note first.
 
-The first line of a note is its title. Saving an empty note never deletes it;
+Each note has an optional title and a body. Only the body is copied, so the
+title is just a label for finding the note. A note without a title shows the
+first line of its body instead. Saving with an empty body never deletes a note;
 use Delete for that.
 
 ## Where your notes live
@@ -62,10 +65,17 @@ Notes are saved in `$XDG_DATA_HOME/omarchy-scratchpad/notes.json`, which is
 picks up changes to that file while it runs, so you can sync it between machines
 with a tool such as Syncthing.
 
-To import notes, write the file by hand. A plain list of strings works:
+To import notes, write the file by hand. A plain list of strings works, and
+each string becomes a note without a title:
 
 ```json
-["Code review\nReview this branch against our standards.", "Standup\nYesterday:\nToday:"]
+["Review this branch against our standards.", "Yesterday:\nToday:"]
+```
+
+Or give each note a title:
+
+```json
+{ "version": 1, "notes": [{ "title": "Code review", "text": "Review this branch against our standards." }] }
 ```
 
 The scratchpad adds ids and timestamps the next time it saves. If the file is
