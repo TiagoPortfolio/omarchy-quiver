@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# Copies one note to the clipboard, or with --paste also pastes it into the
+# focused window. The note is read from the store by id, so its text never
+# appears on a command line.
+
+set -euo pipefail
+
+paste=false
+if [[ ${1:-} == "--paste" ]]; then
+  paste=true
+  shift
+fi
+
+store="${1:-}"
+id="${2:-}"
+
+[[ -f $store ]] || exit 1
+[[ $id =~ ^[a-z0-9]{1,40}$ ]] || exit 1
+
+# The trailing x keeps command substitution from eating the note's own final newlines.
+text=$(jq -ej --arg id "$id" '
+  [.notes[]? | select(.id == $id and (.text | type == "string")) | .text][0] // empty
+' "$store" && printf x) || exit 1
+text=${text%x}
+[[ -n $text ]] || exit 1
+
+printf '%s' "$text" | wl-copy --type text/plain
+
+if [[ $paste == "true" ]]; then
+  # Let the overlay release keyboard focus so the paste lands in the window below.
+  sleep 0.15
+  wtype -M shift -k Insert -m shift 2>/dev/null || true
+fi

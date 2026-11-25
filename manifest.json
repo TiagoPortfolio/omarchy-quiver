@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "tiagoportfolio.scratchpad",
+  "name": "Scratchpad",
+  "version": "0.1.0",
+  "author": "Tiago Sousa",
+  "license": "MIT",
+  "description": "Keep the prompts, replies and snippets you reuse every day one shortcut away. Search them as you type, copy or paste one with Enter, and write, edit, pin or delete notes without leaving the popover.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Scratchpad.qml"
+  }
+}
