@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "tiagoportfolio.scratchpad",
-  "name": "Scratchpad",
+  "name": "Quiver",
   "version": "0.1.0",
   "author": "Tiago Sousa",
   "license": "MIT",
-  "description": "Keep the prompts, replies and snippets you reuse every day one shortcut away. Search them as you type, copy or paste one with Enter, and write, edit, pin or delete notes without leaving the popover.",
+  "description": "A scratchpad of the prompts and snippets you reuse every day, one shortcut away. It opens under your pointer: search as you type, copy or paste a note with Enter, and keep it open while you work.",
   "kinds": [
     "overlay"
   ],

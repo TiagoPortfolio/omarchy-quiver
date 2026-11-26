@@ -18,7 +18,7 @@
   "hint.list": "Enter copy · Shift+Enter paste · Ctrl+N new · Ctrl+E edit · Ctrl+P pin",
   "hint.keepOpen": "Enter copy · Esc close · Ctrl+N new",
   "hint.edit": "Tab and Shift+Tab move between title and note · Esc or Ctrl+S save · Ctrl+Enter save and copy",
-  "notice.full": "The scratchpad is full: it holds at most %1 notes",
+  "notice.full": "Quiver is full: it holds at most %1 notes",
   "notice.broken": "Saving is paused until %1 is valid JSON again",
   "delete.confirm": "Delete this note?",
   "action.new": "New",

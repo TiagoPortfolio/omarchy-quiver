@@ -1,22 +1,22 @@
-# Scratchpad for Omarchy
+# Quiver for Omarchy
 
-![Scratchpad](preview.png)
+![Quiver](preview.png)
 
-Keep the prompts, replies and snippets you reuse every day one shortcut away.
-Press the shortcut, type a few letters, and Enter copies the note. You can
-write, edit, pin and delete notes without leaving the popover.
+A scratchpad of the prompts, replies and snippets you reuse every day, one
+shortcut away. Press the shortcut, type a few letters, and Enter copies the
+note. You can write, edit, pin and delete notes without leaving the popover.
 
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/TiagoPortfolio/omarchy-scratchpad.git --enable
+omarchy plugin add https://github.com/TiagoPortfolio/omarchy-quiver.git --enable
 ```
 
 Omarchy plugins cannot add keybindings themselves, so add one to
 `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.bind("SUPER + ALT + P", "Scratchpad notes", { panel = "tiagoportfolio.scratchpad" })
+o.bind("SUPER + ALT + P", "Quiver", { panel = "tiagoportfolio.scratchpad" })
 ```
 
 Run `omarchy menu keybindings --print` first if you want to pick another key.
@@ -53,7 +53,7 @@ rm -r ~/.local/share/omarchy-scratchpad
 | Type | Search. Every word must appear in the note, in any order. |
 | Enter | Copy the note and close |
 | Shift+Enter | Copy the note, close, and paste it into the window you came from |
-| Ctrl+C | Copy the note and keep the scratchpad open |
+| Ctrl+C | Copy the note and keep Quiver open |
 | Up, Down, Tab | Move between notes |
 | Ctrl+N | New note |
 | Ctrl+E | Edit the note |
@@ -68,16 +68,16 @@ rm -r ~/.local/share/omarchy-scratchpad
 | Esc or Ctrl+S | Save and go back to the list |
 | Ctrl+Enter | Save and copy, and close unless keep open is on |
 
-The scratchpad opens with its first note under the mouse pointer, so one click
-copies your top note. Clicking a note copies it and closes the scratchpad, and the Omarchy OSD
+Quiver opens with its first note under the mouse pointer, so one click
+copies your top note. Clicking a note copies it and closes Quiver, and the Omarchy OSD
 confirms the copy. The
 buttons at the bottom copy, edit, pin and delete the selected note. Clicking
-outside the card closes the scratchpad, on any monitor, and saves the note first
+outside the card closes Quiver, on any monitor, and saves the note first
 if you are editing.
 
 ### Keep open
 
-The eye button at the top right, or Ctrl+K, keeps the scratchpad open after
+The eye button at the top right, or Ctrl+K, keeps Quiver open after
 you copy, like a small floating card. The screen is not dimmed and clicks
 outside the card reach the windows below, so you can copy a note, click into
 your app, paste, and come back for the next one. Close it with Esc, the
@@ -93,7 +93,7 @@ use Delete for that.
 
 Notes are saved in `$XDG_DATA_HOME/omarchy-scratchpad/notes.json`, which is
 `~/.local/share/omarchy-scratchpad/notes.json` on most systems. The keep open
-choice is saved next to it in `settings.json`. The scratchpad
+choice is saved next to it in `settings.json`. Quiver
 picks up changes to that file while it runs, so you can sync it between machines
 with a tool such as Syncthing.
 
@@ -110,8 +110,8 @@ Or give each note a title:
 { "version": 1, "notes": [{ "title": "Code review", "text": "Review this branch against our standards." }] }
 ```
 
-The scratchpad adds ids and timestamps the next time it saves. If the file is
-not valid JSON, the scratchpad shows a warning and saves nothing until you fix
+Quiver adds ids and timestamps the next time it saves. If the file is
+not valid JSON, Quiver shows a warning and saves nothing until you fix
 it, so a typo never wipes your notes.
 
 It holds up to 500 notes of up to 64 KB each.
