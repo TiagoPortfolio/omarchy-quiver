@@ -20,6 +20,9 @@ o.bind("SUPER + ALT + P", "Quiver", { panel = "tiagoportfolio.scratchpad" })
 ```
 
 Run `omarchy menu keybindings --print` first if you want to pick another key.
+Some laptops pass their Fn key on to the system, and there `SUPER + XF86Fn`
+makes a handy shortcut. On most keyboards Fn never leaves the keyboard, so try
+it before you rely on it.
 `SUPER + S` is Hyprland's own window scratchpad, so it is not used here.
 
 You can also open it from a terminal or script:
