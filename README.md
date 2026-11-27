@@ -20,9 +20,14 @@ o.bind("SUPER + ALT + P", "Quiver", { panel = "tiagoportfolio.scratchpad" })
 ```
 
 Run `omarchy menu keybindings --print` first if you want to pick another key.
-Some laptops pass their Fn key on to the system, and there `SUPER + XF86Fn`
-makes a handy shortcut. On most keyboards Fn never leaves the keyboard, so try
-it before you rely on it.
+To open it by tapping Super and Alt together, in either order, bind the
+release of each key instead. It fires only when no other key was used, so your
+other Super+Alt shortcuts keep working:
+
+```lua
+o.bind("SUPER + ALT + Alt_L", "Quiver", { panel = "tiagoportfolio.scratchpad" }, { release = true })
+o.bind("SUPER + ALT + Super_L", "Quiver", { panel = "tiagoportfolio.scratchpad" }, { release = true })
+```
 `SUPER + S` is Hyprland's own window scratchpad, so it is not used here.
 
 You can also open it from a terminal or script:
