@@ -105,7 +105,7 @@ Item {
   function dismiss() {
     root.close()
     if (root.shell && typeof root.shell.hide === "function")
-      root.shell.hide((root.manifest && root.manifest.id) || "tiagoportfolio.scratchpad")
+      root.shell.hide((root.manifest && root.manifest.id) || "tiago.scratchpad")
   }
 
   function focusList() {
@@ -498,7 +498,7 @@ Item {
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-      WlrLayershell.namespace: "tiagoportfolio-scratchpad-outside"
+      WlrLayershell.namespace: "tiago-scratchpad-outside"
 
       MouseArea {
         anchors.fill: parent
@@ -514,7 +514,7 @@ Item {
     // Exclusive focus would make Hyprland drop pointer input on every other surface,
     // including the catchers on the other monitors.
     shownKeyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.namespace: "tiagoportfolio-scratchpad"
+    WlrLayershell.namespace: "tiago-scratchpad"
     mask: root.keepOpen ? cardRegion : null
 
     property Region cardRegion: Region { item: card }

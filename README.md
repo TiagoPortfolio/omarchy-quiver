@@ -16,7 +16,7 @@ Omarchy plugins cannot add keybindings themselves, so add one to
 `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.bind("SUPER + ALT + P", "Quiver", { panel = "tiagoportfolio.scratchpad" })
+o.bind("SUPER + ALT + P", "Quiver", { panel = "tiago.scratchpad" })
 ```
 
 Run `omarchy menu keybindings --print` first if you want to pick another key.
@@ -25,15 +25,15 @@ release of each key instead. It fires only when no other key was used, so your
 other Super+Alt shortcuts keep working:
 
 ```lua
-o.bind("SUPER + ALT + Alt_L", "Quiver", { panel = "tiagoportfolio.scratchpad" }, { release = true })
-o.bind("SUPER + ALT + Super_L", "Quiver", { panel = "tiagoportfolio.scratchpad" }, { release = true })
+o.bind("SUPER + ALT + Alt_L", "Quiver", { panel = "tiago.scratchpad" }, { release = true })
+o.bind("SUPER + ALT + Super_L", "Quiver", { panel = "tiago.scratchpad" }, { release = true })
 ```
 `SUPER + S` is Hyprland's own window scratchpad, so it is not used here.
 
 You can also open it from a terminal or script:
 
 ```sh
-omarchy-shell shell toggle tiagoportfolio.scratchpad '{}'
+omarchy-shell shell toggle tiago.scratchpad '{}'
 ```
 
 ## Requirements
@@ -44,7 +44,7 @@ and `hyprctl`, which all come with Omarchy. It installs nothing else.
 ## Remove
 
 ```sh
-omarchy plugin remove tiagoportfolio.scratchpad
+omarchy plugin remove tiago.scratchpad
 ```
 
 Then delete the `SUPER + ALT + P` line from `~/.config/hypr/bindings.lua`.
